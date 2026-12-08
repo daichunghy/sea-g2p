@@ -483,6 +483,10 @@ TEST_CASES = [
     ("v.v", "vân vân"),
     ("v/v", "về việc"),
     ("đ/c", "địa chỉ"),
+    # Issue #21: a currency-per-unit expression must not expand the address prefix.
+    ("đ/cổ phiếu", "đ trên cổ phiếu"),
+    ("đ/cây", "đ trên cây"),
+    ("đ/chai", "đ trên chai"),
     # Học vị có dấu chấm trước tên -> bỏ chấm.
     ("Th.S Nguyễn", "thạc sĩ nguyễn"),
     ("TS. Nguyễn", "tiến sĩ nguyễn"),

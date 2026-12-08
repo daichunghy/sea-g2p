@@ -449,12 +449,36 @@ pub fn expand_letter(text: &str) -> String {
     }).to_string()
 }
 
+// The address shorthand must be a complete token: đ/cây and đ/cổ phiếu
+// are rates, not addresses. Unicode word boundaries also cover Vietnamese letters.
+static RE_ADDRESS_SHORTHAND: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(r"\bđ/c\b").unwrap()
+});
+
 pub fn expand_abbreviations(text: &str) -> String {
     let mut result = text.to_string();
     for (k, v) in ABBRS.iter() {
-        result = result.replace(k, v);
+        if *k == "đ/c" {
+            result = RE_ADDRESS_SHORTHAND.replace_all(&result, *v).into_owned();
+        } else {
+            result = result.replace(k, v);
+        }
     }
     result
+}
+
+#[cfg(test)]
+mod abbreviation_tests {
+    use super::expand_abbreviations;
+
+    #[test]
+    fn address_shorthand_requires_word_boundaries() {
+        assert_eq!(expand_abbreviations("đ/c"), "địa chỉ");
+        assert_eq!(expand_abbreviations("đ/c: Hà Nội, đ/c."), "địa chỉ: Hà Nội, địa chỉ.");
+        for input in ["đ/cp", "đ/cc", "đ/cổ phiếu", "đ/cân", "đ/cây", "đ/chai", "đ/con", "xđ/c", "đ/c2", "đ/c\u{0302}"] {
+            assert_eq!(expand_abbreviations(input), input);
+        }
+    }
 }
 
 pub fn expand_standalone_letters(text: &str) -> String {
