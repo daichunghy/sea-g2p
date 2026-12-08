@@ -340,6 +340,12 @@ static RE_MONEY_TR: Lazy<FRegex> = Lazy::new(|| FRegex::new(r"\b(\d{1,4})tr(\d)?
 // letter ("5 - 2i", "1 - 2sin²x"). That is subtraction inside a formula, not a
 // range, so the match is left to RE_MATH_MINUS_COEF.
 static RE_RANGE: Lazy<FRegex> = Lazy::new(|| FRegex::new(r"(?<!\d)(?<!\d[,.])(?<![a-zA-Z])(\d{1,15}(?:[,.]\d{1,15})?)(\s*)[\u2013\-\u2014](\s*)(\d{1,15}(?:[,.]\d{1,15})?)(?!\d)(?![.,]\d)(?![a-zA-Z])").unwrap());
+// Preserve a unary minus on comma decimals before the unit and decimal stages
+// spell out the digits and leave the sign behind. Numeric ranges have already
+// been handled; a sign glued to a word or another number is not unary here.
+static RE_COMMA_DECIMAL_NEG: Lazy<FRegex> = Lazy::new(|| {
+    FRegex::new(r"(?<![\w.,])[-\u2013\u2014](?=\d+(?:\.\d{3})*,\d+)").unwrap()
+});
 static RE_DASH_TO_COMMA: Lazy<FRegex> = Lazy::new(|| FRegex::new(r"(?<=\s)[\u2013\-\u2014](?=\s)").unwrap());
 // Minus inside a FORMULA: " - " becomes " trừ " when the left side ends in an
 // exponent (b² - 4ac) or the right side is a number-letter coefficient
@@ -835,8 +841,33 @@ fn stage_ranges_signs(text: &str) -> String {
     out = RE_MATH_MINUS_SUP.replace_all(&out, " trừ ").into_owned();
     out = RE_MATH_MINUS_COEF.replace_all(&out, " trừ ").into_owned();
     out = RE_MATH_MINUS_COEFL.replace_all(&out, " trừ ").into_owned();
+    out = RE_COMMA_DECIMAL_NEG.replace_all(&out, " âm ").into_owned();
     out = RE_DASH_TO_COMMA.replace_all(&out, ",").into_owned();
     RE_TO_SANG.replace_all(&out, " sang ").into_owned()
+}
+
+#[cfg(test)]
+mod comma_decimal_sign_tests {
+    use super::stage_ranges_signs;
+
+    #[test]
+    fn unary_comma_decimal_sign_survives_before_number_expansion() {
+        for (input, expected) in [
+            ("-2,5", "âm 2,5"),
+            ("giảm -0,5", "giảm âm 0,5"),
+            ("-2,5°C", "âm 2,5°C"),
+            ("–1.234,5", "âm 1.234,5"),
+            ("2,5-3,5", "2,5 đến 3,5"),
+            ("2,5", "2,5"),
+            ("-2.5", "-2.5"),
+            ("-5", "-5"),
+            ("x-2,5", "x-2,5"),
+        ] {
+            let result = stage_ranges_signs(input);
+            let normalized = result.split_whitespace().collect::<Vec<_>>().join(" ");
+            assert_eq!(normalized, expected, "input: {input}");
+        }
+    }
 }
 
 /// Stage 13 — measurement units and currencies.

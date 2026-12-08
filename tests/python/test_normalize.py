@@ -45,6 +45,11 @@ TEST_CASES = [
     ("1.55", "một chấm năm lăm"),
     ("9.1", "chín chấm một"),
     ("9,1", "chín phẩy một"),
+    # Issue #25: the comma-decimal pass must not discard a unary minus.
+    ("-2,5", "âm hai phẩy năm"),
+    ("-0,5", "âm không phẩy năm"),
+    ("giảm -2,5 phần trăm", "giảm âm hai phẩy năm phần trăm"),
+    ("giảm -2,5%", "giảm âm hai phẩy năm phần trăm"),
     ("1,299", "một phẩy hai chín chín"),
     ("1,299.5", "một nghìn hai trăm chín mươi chín phẩy năm"),
     ("1,299,495", "một triệu hai trăm chín mươi chín nghìn bốn trăm chín mươi lăm"),
@@ -292,6 +297,8 @@ TEST_CASES = [
     ("Nhiệt độ là 30°C ± 2°C.", "nhiệt độ là ba mươi độ xê cộng trừ hai độ xê."),
     ("Nhiệt độ ngoài trời là -3.5°C.", "nhiệt độ ngoài trời là âm ba chấm năm độ xê."),
     ("Nhiệt độ là -5°C", "nhiệt độ là âm năm độ xê"),
+    ("-2,5°C", "âm hai phẩy năm độ xê"),
+    ("-2,5°C đến 3°C", "âm hai phẩy năm độ xê đến ba độ xê"),
 
     # ══ 10. CHIỀU CAO / CÂN NẶNG KIỂU VIỆT ═══════════════════════════════════
     ("anh ấy cao 1m75", "anh ấy cao một mét bảy mươi lăm"),
