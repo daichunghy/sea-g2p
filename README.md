@@ -127,6 +127,20 @@ print(phonemes)
 #['zˈaːɜ kˈo4 fˈiɛɜw t̪ˈaŋ t̪ˌy2 xˌoŋ tʃˈəɜm xˌoŋ xˌoŋ xˌoŋ xˌoŋ bˈoɜn lˈam jˈuː ˈɛs dˈiː lˈen mˈo6t̪ ŋˈi2n hˈaːj tʃˈam bˈaː mˈyəj bˈoɜn fˈəɪ4 nˈam sˈaɜw bˈa4j t̪ˈaːɜm jˈuː ˈɛs dˈiː tʃˈɔŋ bˈaː tʃˈəɜm nˈam ɲˈən mˈyə2j mˈu5 sˈaɜw zˈaːw zˈi6c.', 'hˈa5j ɣˈy4j ˈiːmeɪl ɗˌeɜn səpˈɔːɹt ˈaː kˈɔ2ŋ ɛɡzˈæmpəl tʃˈəɜm kˈɔm.']
 ```
 
+For display, the Python normalizer can remove the English routing markers
+without removing the words they wrap:
+
+```python
+normalizer.normalize("AT&T là công ty Mỹ.", strip_english_tags=True)
+# 'a t and t là công ty mỹ.'
+```
+
+The keyword also works with a list of inputs or `normalize_batch`. Keep the
+default output when passing normalized text to `G2P.convert`, because the
+`<en>...</en>` markers tell the phonemizer how to read the span. Removing them
+can change pronunciation. `SEAPipeline.run` still uses the tagged output
+internally.
+
 ## Using it from C / C++
 
 A host that is not Python — a C++ TTS runtime, a mobile app, a game engine — can

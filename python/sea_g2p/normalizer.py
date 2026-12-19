@@ -1,8 +1,25 @@
 import os
+import re
+import unicodedata
 from .sea_g2p_rs import Normalizer as NormalizerRS
 from .sea_g2p_rs import G2P as _RustG2P
 
 SUPPORTED_LANGS = ("vi", "th", "id")
+_ENGLISH_TAGS = re.compile(r"(?:</?en>)+")
+
+
+def _without_english_tags(text: str) -> str:
+    """Drop routing tokens, leaving display text and existing punctuation."""
+    def is_word_char(ch: str) -> bool:
+        return ch.isalnum() or ch == "_" or unicodedata.category(ch).startswith("M")
+
+    def replace(match: re.Match[str]) -> str:
+        begin, end = match.span()
+        if begin and end < len(text) and is_word_char(text[begin - 1]) and is_word_char(text[end]):
+            return " "
+        return ""
+
+    return _ENGLISH_TAGS.sub(replace, text)
 
 
 class Normalizer:
@@ -30,7 +47,13 @@ class Normalizer:
         # owns the dictionary sections those pipelines need.
         self._rs_lang = _RustG2P(db_path) if lang in ("th", "id") else None
     
-    def normalize(self, text: str | list[str], punc_norm: bool = False) -> str | list[str]:
+    def normalize(
+        self,
+        text: str | list[str],
+        punc_norm: bool = False,
+        *,
+        strip_english_tags: bool = False,
+    ) -> str | list[str]:
         """
         Normalize text or a list of texts using the Rust core.
         If a list is provided, normalization is done in parallel using Rayon.
@@ -40,24 +63,43 @@ class Normalizer:
         sentence (fewer than 5 words) always ends with ".", replacing any
         existing trailing punctuation; a longer sentence only gets a "."
         appended when it does not already end with one of , . ! ?
+
+        Set ``strip_english_tags=True`` for display text without ``<en>``
+        routing markers. Their text is kept. Use the default (tagged output)
+        before phonemizing; removing the markers can change pronunciation.
         """
         if isinstance(text, list):
-            return self.normalize_batch(text, punc_norm=punc_norm)
+            normalized_list = self.normalize_batch(text, punc_norm=punc_norm)
+            if strip_english_tags:
+                return [_without_english_tags(item) for item in normalized_list]
+            return normalized_list
         if self.lang == "th":
-            return self._rs_lang.normalize_th(text)
-        if self.lang == "id":
-            return self._rs_lang.normalize_id(text)
-        return self._rs_normalizer.normalize(text, punc_norm)
+            normalized = self._rs_lang.normalize_th(text)
+        elif self.lang == "id":
+            normalized = self._rs_lang.normalize_id(text)
+        else:
+            normalized = self._rs_normalizer.normalize(text, punc_norm)
+        return _without_english_tags(normalized) if strip_english_tags else normalized
 
-    def normalize_batch(self, texts: list[str], punc_norm: bool = False) -> list[str]:
-        """Normalize multiple texts in parallel using Rust's Rayon."""
+    def normalize_batch(
+        self,
+        texts: list[str],
+        punc_norm: bool = False,
+        *,
+        strip_english_tags: bool = False,
+    ) -> list[str]:
+        """Normalize texts with Rayon; optionally omit routing markers for display."""
         if not texts:
             return []
         if self.lang == "th":
-            return self._rs_lang.normalize_th_batch(texts)
-        if self.lang == "id":
-            return self._rs_lang.normalize_id_batch(texts)
-        return self._rs_normalizer.normalize_batch(texts, punc_norm)
+            normalized = self._rs_lang.normalize_th_batch(texts)
+        elif self.lang == "id":
+            normalized = self._rs_lang.normalize_id_batch(texts)
+        else:
+            normalized = self._rs_normalizer.normalize_batch(texts, punc_norm)
+        if strip_english_tags:
+            return [_without_english_tags(item) for item in normalized]
+        return normalized
 
     def audit(self, text: str) -> list[str]:
         """Report characters that normalization would drop without speaking them.
