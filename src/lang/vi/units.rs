@@ -264,7 +264,16 @@ pub fn expand_units_and_currency(text: &str) -> String {
     }).to_string();
 
     result = RE_PERCENTAGE.replace_all(&result, |caps: &Captures| {
-        format!("{} phần trăm", expand_number_with_sep(caps.get(1).unwrap().as_str()))
+        let num = caps.get(1).unwrap().as_str();
+        // A comma after a lone zero in a percentage is a fractional mark,
+        // not the first thousands separator: 0,020% must not read as 20%.
+        let words = match num.strip_prefix("0,") {
+            Some(frac) if frac.len() == 3 && frac.bytes().all(|digit| digit.is_ascii_digit()) => {
+                format!("không phẩy {}", n2w_decimal(frac))
+            }
+            _ => expand_number_with_sep(num),
+        };
+        format!("{} phần trăm", words)
     }).to_string();
 
     // Single uppercase letter after a number: an identifier by default, so leave
