@@ -228,13 +228,27 @@ fn stage_datetime(text: &str) -> String {
 
 // ── Stage 3: money ──────────────────────────────────────────────────────────
 
+/// An amount after "Rp", with the magnitude word that may follow it. The
+/// currency is spoken after the magnitude: "Rp5 juta" is "lima juta rupiah".
 static RE_RUPIAH: Lazy<Regex> = Lazy::new(|| {
-    Regex::new(r"(?i)\bRp\.?\s*(\d[\d.]*(?:,\d+)?)").unwrap()
+    Regex::new(concat!(
+        r"(?i)\bRp\.?\s*(\d[\d.]*(?:,\d+)?)",
+        r"(?:\s*((?:ribu|juta|miliar|milyar|triliun)(?:an)?|rb|jt)\b)?",
+    ))
+    .unwrap()
 });
 
 fn stage_money(text: &str) -> String {
     RE_RUPIAH
-        .replace_all(text, |c: &Captures| format!(" {} rupiah ", read_number(&c[1])))
+        .replace_all(text, |c: &Captures| {
+            let magnitude = match c.get(2).map(|m| m.as_str().to_lowercase()) {
+                Some(m) if m == "rb" => "ribu".to_string(),
+                Some(m) if m == "jt" => "juta".to_string(),
+                Some(m) => m,
+                None => String::new(),
+            };
+            format!(" {} {} rupiah ", read_number(&c[1]), magnitude)
+        })
         .into_owned()
 }
 
