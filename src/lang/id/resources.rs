@@ -48,6 +48,7 @@ pub static ID_SYMBOLS: Lazy<HashMap<char, &'static str>> = Lazy::new(|| {
         ('%', " persen "), ('°', " derajat "), ('@', " at "),
         ('©', " hak cipta "), ('→', " ke "), ('~', " kira-kira "),
         ('$', " dolar "), ('€', " euro "), ('£', " pound "), ('¥', " yen "),
+        ('‰', " per mil "), ('‱', " per sepuluh ribu "),
     ].into_iter().collect()
 });
 

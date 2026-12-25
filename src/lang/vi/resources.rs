@@ -379,6 +379,9 @@ pub static SYMBOLS_MAP: Lazy<HashMap<char, &'static str>> = Lazy::new(|| {
     m.insert('Ω', " ôm "); m.insert('@', " a còng "); m.insert('≠', " khác ");
     m.insert('∀', " với mọi "); m.insert('∏', " tích "); m.insert('∈', " thuộc ");
     m.insert('∃', " tồn tại ");
+    // Per mille and per ten thousand: deleting the sign left "35‰" as a bare
+    // 35, a thousand times the salinity that was written.
+    m.insert('‰', " phần nghìn "); m.insert('‱', " phần vạn ");
     // Arrow family. Only "→" was mapped before, so "⇒" (implication) and the
     // bidirectional forms were deleted outright — silently changing the meaning
     // of a logical statement.
